@@ -45,7 +45,6 @@ dependencies:
   path: ^1.9.0
   flutter_secure_storage: ^9.0.0
   permission_handler: ^11.3.1
-  telephony: ^0.2.0
   fl_chart: ^0.68.0
   google_fonts: ^6.2.1
   google_mlkit_text_recognition: ^0.13.0

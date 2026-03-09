@@ -303,13 +303,13 @@ final restoreBackupProvider = Provider<Future<void> Function(String)>((ref) {
     
     final db = ref.read(databaseProvider);
     
-    // Clear existing data
-    await db.delete('accountsTable').go();
-    await db.delete('transactionsTable').go();
-    await db.delete('budgetsTable').go();
-    await db.delete('remindersTable').go();
-    await db.delete('loansTable').go();
-    await db.delete('investmentsTable').go();
+    // Clear existing data using DAOs
+    await db.accountsDao.deleteAllAccounts();
+    await db.transactionsDao.deleteAllTransactions();
+    await db.budgetsDao.deleteAllBudgets();
+    await db.remindersDao.deleteAllReminders();
+    await db.loansDao.deleteAllLoans();
+    await db.investmentsDao.deleteAllInvestments();
     
     // Insert accounts (skip duplicates by ID)
     for (final account in backupData.accounts) {

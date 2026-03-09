@@ -172,6 +172,8 @@ class AccountsDao extends DatabaseAccessor<AppDatabase> with _$AccountsDaoMixin 
   Future<int> deleteAccount(String id) =>
       (delete(accountsTable)..where((t) => t.id.equals(id))).go();
 
+  Future<int> deleteAllAccounts() => delete(accountsTable).go();
+
   Future<List<Account>> getAccountsByType(String type) =>
       (select(accountsTable)..where((t) => t.type.equals(type))).get();
 
@@ -229,6 +231,8 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
 
   Future<int> deleteTransaction(String id) =>
       (delete(transactionsTable)..where((t) => t.id.equals(id))).go();
+
+  Future<int> deleteAllTransactions() => delete(transactionsTable).go();
 
   Future<List<Transaction>> getTransactionsByAccountId(String accountId) =>
       (select(transactionsTable)..where((t) => t.accountId.equals(accountId)))
@@ -462,6 +466,8 @@ class BudgetsDao extends DatabaseAccessor<AppDatabase> with _$BudgetsDaoMixin {
   Future<int> deleteBudget(String id) =>
       (delete(budgetsTable)..where((t) => t.id.equals(id))).go();
 
+  Future<int> deleteAllBudgets() => delete(budgetsTable).go();
+
   Future<List<Budget>> getBudgetsByPeriod(String period) =>
       (select(budgetsTable)..where((t) => t.period.equals(period))).get();
 
@@ -485,27 +491,29 @@ class RemindersDao extends DatabaseAccessor<AppDatabase>
   Future<Reminder> insertReminder(Reminder reminder) async {
     final id = reminder.id ?? _uuid.v4();
     final newReminder = reminder.copyWith(id: id);
-    await into(reminders).insert(newReminder);
+    await into(remindersTable).insert(newReminder);
     return newReminder;
   }
 
-  Future<List<Reminder>> getAllReminders() => select(reminders).get();
+  Future<List<Reminder>> getAllReminders() => select(remindersTable).get();
 
   Stream<List<Reminder>> watchAllReminders() =>
-      (select(reminders)..orderBy([(t) => OrderingTerm.asc(t.dueDate)])).watch();
+      (select(remindersTable)..orderBy([(t) => OrderingTerm.asc(t.dueDate)])).watch();
 
   Future<Reminder?> getReminderById(String id) =>
-      (select(reminders)..where((t) => t.id.equals(id))).getSingleOrNull();
+      (select(remindersTable)..where((t) => t.id.equals(id))).getSingleOrNull();
 
-  Future<int> updateReminder(Reminder reminder) =>
-      update(reminders).replace(reminder);
+  Future<bool> updateReminder(Reminder reminder) =>
+      update(remindersTable).replace(reminder);
 
   Future<int> deleteReminder(String id) =>
-      (delete(reminders)..where((t) => t.id.equals(id))).go();
+      (delete(remindersTable)..where((t) => t.id.equals(id))).go();
+
+  Future<int> deleteAllReminders() => delete(remindersTable).go();
 
   Future<List<Reminder>> getUpcomingReminders(DateTime dueDate) {
     final dueDateMs = dueDate.millisecondsSinceEpoch;
-    return (select(reminders)
+    return (select(remindersTable)
           ..where((t) => t.dueDate.isSmallerOrEqualValue(dueDateMs))
           ..where((t) => t.isPaid.equals(0)))
         .get();
@@ -513,7 +521,7 @@ class RemindersDao extends DatabaseAccessor<AppDatabase>
 
   Stream<List<Reminder>> watchUpcomingReminders(DateTime dueDate) {
     final dueDateMs = dueDate.millisecondsSinceEpoch;
-    return (select(reminders)
+    return (select(remindersTable)
           ..where((t) => t.dueDate.isSmallerOrEqualValue(dueDateMs))
           ..where((t) => t.isPaid.equals(0))
           ..orderBy([(t) => OrderingTerm.asc(t.dueDate)]))
@@ -522,21 +530,21 @@ class RemindersDao extends DatabaseAccessor<AppDatabase>
 
   Future<List<Reminder>> getRemindersByAccountId(String? accountId) {
     if (accountId == null) {
-      return (select(reminders)..where((t) => t.accountId.isNull())).get();
+      return (select(remindersTable)..where((t) => t.accountId.isNull())).get();
     }
-    return (select(reminders)..where((t) => t.accountId.equals(accountId))).get();
+    return (select(remindersTable)..where((t) => t.accountId.equals(accountId))).get();
   }
 
   Stream<List<Reminder>> watchRemindersByAccountId(String? accountId) {
     if (accountId == null) {
-      return (select(reminders)..where((t) => t.accountId.isNull())).watch();
+      return (select(remindersTable)..where((t) => t.accountId.isNull())).watch();
     }
-    return (select(reminders)..where((t) => t.accountId.equals(accountId))).watch();
+    return (select(remindersTable)..where((t) => t.accountId.equals(accountId))).watch();
   }
 
   Future<int> markReminderAsPaid(String id, bool isPaid) =>
-      (update(reminders)..where((t) => t.id.equals(id)))
-          .write(RemindersCompanion(isPaid: Value(isPaid ? 1 : 0)));
+      (update(remindersTable)..where((t) => t.id.equals(id)))
+          .write(RemindersTableCompanion(isPaid: Value(isPaid ? 1 : 0)));
 }
 
 @DriftAccessor(tables: [LoansTable])
@@ -546,37 +554,51 @@ class LoansDao extends DatabaseAccessor<AppDatabase> with _$LoansDaoMixin {
   Future<Loan> insertLoan(Loan loan) async {
     final id = loan.id ?? _uuid.v4();
     final newLoan = loan.copyWith(id: id);
-    await into(loans).insert(newLoan);
+    await into(loansTable).insert(newLoan);
     return newLoan;
   }
 
-  Future<List<Loan>> getAllLoans() => select(loans).get();
+  Future<List<Loan>> getAllLoans() => select(loansTable).get();
+
+  Stream<List<Loan>> watchAllLoans() => select(loansTable).watch();
 
   Future<Loan?> getLoanById(String id) =>
-      (select(loans)..where((t) => t.id.equals(id))).getSingleOrNull();
+      (select(loansTable)..where((t) => t.id.equals(id))).getSingleOrNull();
 
-  Future<int> updateLoan(Loan loan) => update(loans).replace(loan);
+  Future<bool> updateLoan(Loan loan) => update(loansTable).replace(loan);
 
   Future<int> deleteLoan(String id) =>
-      (delete(loans)..where((t) => t.id.equals(id))).go();
+      (delete(loansTable)..where((t) => t.id.equals(id))).go();
+
+  Future<int> deleteAllLoans() => delete(loansTable).go();
 
   Future<List<Loan>> getLoansByType(String type) =>
-      (select(loans)..where((t) => t.type.equals(type))).get();
+      (select(loansTable)..where((t) => t.type.equals(type))).get();
+
+  Stream<List<Loan>> watchLoansByType(String type) =>
+      (select(loansTable)..where((t) => t.type.equals(type))).watch();
 
   Future<List<Loan>> getLoansByAccountId(String? accountId) {
     if (accountId == null) {
-      return (select(loans)..where((t) => t.accountId.isNull())).get();
+      return (select(loansTable)..where((t) => t.accountId.isNull())).get();
     }
-    return (select(loans)..where((t) => t.accountId.equals(accountId))).get();
+    return (select(loansTable)..where((t) => t.accountId.equals(accountId))).get();
+  }
+
+  Stream<List<Loan>> watchLoansByAccountId(String? accountId) {
+    if (accountId == null) {
+      return (select(loansTable)..where((t) => t.accountId.isNull())).watch();
+    }
+    return (select(loansTable)..where((t) => t.accountId.equals(accountId))).watch();
   }
 
   Future<int> updateLoanPaidAmount(String id, double paidAmount) =>
-      (update(loans)..where((t) => t.id.equals(id)))
-          .write(LoansCompanion(paidAmount: Value(paidAmount)));
+      (update(loansTable)..where((t) => t.id.equals(id)))
+          .write(LoansTableCompanion(paidAmount: Value(paidAmount)));
 
   Future<int> updateLoanNextDueDate(String id, DateTime nextDueDate) =>
-      (update(loans)..where((t) => t.id.equals(id)))
-          .write(LoansCompanion(
+      (update(loansTable)..where((t) => t.id.equals(id)))
+          .write(LoansTableCompanion(
               nextDueDate: Value(nextDueDate.millisecondsSinceEpoch)));
 }
 
@@ -588,25 +610,32 @@ class InvestmentsDao extends DatabaseAccessor<AppDatabase>
   Future<Investment> insertInvestment(Investment investment) async {
     final id = investment.id ?? _uuid.v4();
     final newInvestment = investment.copyWith(id: id);
-    await into(investments).insert(newInvestment);
+    await into(investmentsTable).insert(newInvestment);
     return newInvestment;
   }
 
-  Future<List<Investment>> getAllInvestments() => select(investments).get();
+  Future<List<Investment>> getAllInvestments() => select(investmentsTable).get();
+
+  Stream<List<Investment>> watchAllInvestments() => select(investmentsTable).watch();
 
   Future<Investment?> getInvestmentById(String id) =>
-      (select(investments)..where((t) => t.id.equals(id))).getSingleOrNull();
+      (select(investmentsTable)..where((t) => t.id.equals(id))).getSingleOrNull();
 
-  Future<int> updateInvestment(Investment investment) =>
-      update(investments).replace(investment);
+  Future<bool> updateInvestment(Investment investment) =>
+      update(investmentsTable).replace(investment);
 
   Future<int> deleteInvestment(String id) =>
-      (delete(investments)..where((t) => t.id.equals(id))).go();
+      (delete(investmentsTable)..where((t) => t.id.equals(id))).go();
+
+  Future<int> deleteAllInvestments() => delete(investmentsTable).go();
 
   Future<List<Investment>> getInvestmentsByType(String type) =>
-      (select(investments)..where((t) => t.type.equals(type))).get();
+      (select(investmentsTable)..where((t) => t.type.equals(type))).get();
+
+  Stream<List<Investment>> watchInvestmentsByType(String type) =>
+      (select(investmentsTable)..where((t) => t.type.equals(type))).watch();
 
   Future<int> updateInvestmentCurrentValue(String id, double currentValue) =>
-      (update(investments)..where((t) => t.id.equals(id)))
-          .write(InvestmentsCompanion(currentValue: Value(currentValue)));
+      (update(investmentsTable)..where((t) => t.id.equals(id)))
+          .write(InvestmentsTableCompanion(currentValue: Value(currentValue)));
 }

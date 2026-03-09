@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:spendwise/core/database/database.dart';
+import 'package:spendwise/core/database/providers.dart';
 import 'package:spendwise/features/transactions/transactions_providers.dart';
 import 'package:spendwise/shared/theme/app_theme.dart';
 
