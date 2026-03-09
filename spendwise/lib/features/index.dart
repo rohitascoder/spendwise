@@ -38,3 +38,6 @@ export 'currency/index.dart';
 
 // Settings feature
 export 'settings/index.dart';
+
+// SMS Import feature
+export 'sms_import/index.dart';
